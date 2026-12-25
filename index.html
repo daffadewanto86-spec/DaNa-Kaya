@@ -369,7 +369,7 @@ $('#set').before(mus);
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script src="https://apis.google.com/js/api.js" async></script>
 <script>
-const G={cid:'676775659929-6k7va0m2v0sa96vek74sgjdgi126tcr2.apps.googleusercontent.com',key:'AIzaSyCs6Ak26sAF9mWpeMD7SghLR4ULxWLlI6k',app:'676775659929'};
+const G={cid:'676775659929-6k7va0m2v0sa96vek74sgjdgi126tcr2.apps.googleusercontent.com',key:'AIzaSyCqhLROgfQPvuZehn1xHLnrTec1pKHodnM',app:'676775659929'};
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let token='',expires=0,client,busy=false,sheet=read('g-sheet',''),queue=read('g-queue',[]),base=read('g-base',{});
@@ -387,7 +387,7 @@ const localSave=save;
 save=()=>{localSave();track();sync()};
 async function api(path,method='GET',body){
  const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
- if(!r.ok){if(r.status===401)token='';throw new Error(r.status)}
+ if(!r.ok){if(r.status===401)token='';const j=await r.json().catch(()=>({}));throw new Error(r.status+' '+(j.error?.message||''))}
  return r.json();
 }
 function replay(rows){
@@ -422,6 +422,7 @@ async function create(){
 }
 function choose(){
  close();
+ if(!window.gapi){say('Google belum termuat, coba lagi sebentar.');return}
  gapi.load('picker',()=>new google.picker.PickerBuilder().addView(google.picker.ViewId.SPREADSHEETS).setOAuthToken(token).setDeveloperKey(G.key).setAppId(G.app)
   .setCallback(d=>{if(d.action===google.picker.Action.PICKED)use(d.docs[0].id)}).build().setVisible(true));
 }
@@ -435,7 +436,7 @@ function menu(){
 function login(){
  if(!window.google?.accounts){say('Google belum termuat, coba lagi sebentar.');return close()}
  client=client||google.accounts.oauth2.initTokenClient({client_id:G.cid,scope:'https://www.googleapis.com/auth/drive.file',
-  callback:r=>{if(r.error)return say('Login dibatalkan.');token=r.access_token;expires=Date.now()+(r.expires_in-60)*1000;sheet?(close(),sync()):menu()}});
+  callback:r=>{if(r.error)return say('Login dibatalkan.');token=r.access_token;expires=Date.now()+(r.expires_in-60)*1000;sheet?(close(),sync()):menu()},error_callback:e=>say('Login gagal: '+e.type)});
  close();client.requestAccessToken();
 }
 const gbtn=el('button',{type:'button',textContent:'☁',ariaLabel:'Google Drive',onclick:menu});
