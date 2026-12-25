@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DaNa Kaya</title>
+<title>Buku Mutasi</title>
 <meta name="claude:search" content="Dana Kaya adalah aplikasi catatan pemasukan dan pengeluaran bulanan. Pengguna menambah, melihat, mengubah, menghapus data, dan mengekspornya ke Excel. Tampilannya seperti mutasi bank.">
 <style>
 :root{color-scheme:light;--bg:#eef2f4;--card:#fff;--tx:#17252e;--mut:#5d6d77;--line:#d3dde2;--in:#14783f;--out:#c4291c;--blue:#1757c2;--pink:#c2256f;--btn:#ffc928;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -159,11 +159,11 @@ function render(){
    el('p'),list(rows(tab)));
 }
 const close=()=>$('#ov').hidden=true;
-function open(cls,...c){$('#dlg').className='box '+cls;$('#dlg').replaceChildren(...c);$('#ov').hidden=false}
+function modal(cls,...c){$('#dlg').className='box '+cls;$('#dlg').replaceChildren(...c);$('#ov').hidden=false}
 const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,className:c});
 function show(r){
  meme('show');
- open(r.type==='in'?'blue':'pink',el('h3',{textContent:'Detail '+(r.plan?'rencana ':'')+(r.type==='in'?'pemasukan':'pengeluaran')}),
+ modal(r.type==='in'?'blue':'pink',el('h3',{textContent:'Detail '+(r.plan?'rencana ':'')+(r.type==='in'?'pemasukan':'pengeluaran')}),
   ...[['Item',r.name],['Harga',rp(r.price)],['Diinput oleh',r.user],['Tanggal',tgl(r.date)]].map(([k,v])=>el('p',{textContent:k+': '+v})),
   el('div',{className:'act'},btn('Tutup',close)));
 }
@@ -185,10 +185,10 @@ function form(type,r,plan=!!r?.plan){
   r?data[data.indexOf(r)]=n:data.push(n);
   meme(r?'edit':plan?'plan':n.type);
   if(!plan)month=n.date.slice(0,7);save();close();render()};
- open(plan?'':type==='in'?'blue':'pink',fm);
+ modal(plan?'':type==='in'?'blue':'pink',fm);
 }
 function del(r){
- open('',el('h3',{textContent:'Hapus data ini?'}),el('p',{textContent:r.name+' ('+rp(r.price)+', '+tgl(r.date)+') akan dihapus permanen.'}),
+ modal('',el('h3',{textContent:'Hapus data ini?'}),el('p',{textContent:r.name+' ('+rp(r.price)+', '+tgl(r.date)+') akan dihapus permanen.'}),
   el('div',{className:'act'},btn('Batal',close),btn('Delete',()=>{data.splice(data.indexOf(r),1);save();meme('del');close();render()},'out')));
 }
 function planSheet(set){
@@ -258,7 +258,7 @@ function settings(){
  const opt=(k,v,t,label)=>{const b=btn(t,()=>set(k,v));b.ariaPressed=String(ui[k]===v);if(label)b.ariaLabel=label;return b};
  const sw=[['#7c5cff','Ungu'],['#0891b2','Cyan'],['#e11d74','Pink'],['#ea580c','Oranye'],['#059669','Hijau']].map(([c,n])=>{const b=opt('acc',c,'',n);b.style.background=c;return b});
  const own=el('input',{type:'color',value:ui.acc,onchange:e=>set('acc',e.target.value)});own.style.height='48px';
- open('',el('h3',{textContent:'Tampilan'}),
+ modal('',el('h3',{textContent:'Tampilan'}),
   el('div',{className:'sw'},opt('mode','light','☀ Terang'),opt('mode','dark','🌙 Gelap'),opt('mode','auto','Default')),
   el('div',{textContent:'Warna tema'}),el('div',{className:'sw'},...sw),
   el('label',{},'Warna bebas pilih sendiri',own),el('div',{className:'act'},btn('Selesai',close)));
@@ -329,7 +329,7 @@ const withSfx=meme;
 meme=k=>{withSfx(k);FUNNY[Math.random()*FUNNY.length|0]()};
 function exportDone(file){
  meme('export');
- open('',el('h3',{textContent:'Export done! 🎉'}),el('p',{textContent:file+' — mau buka aplikasi Excel?'}),
+ modal('',el('h3',{textContent:'Export done! 🎉'}),el('p',{textContent:file+' — mau buka aplikasi Excel?'}),
   el('div',{className:'act'},btn('Nanti aja',close),el('a',{href:'ms-excel:',target:'_blank',rel:'noopener',textContent:'Buka Excel',onclick:()=>{close();$('#msg').textContent='Kalau Excel tidak terbuka, buka '+file+' dari folder Download.'}})));
 }
 const N=[392,0,494,587,659,0,587,494,440,0,523,659,587,494,440,0,392,494,587,784,659,0,587,0,523,440,494,392,440,0,392,0],BASS=[196,165,220,147,196,165,131,147];
@@ -360,7 +360,7 @@ async function pickSong(e){
 store('readonly',s=>s.get('song')).then(f=>f&&!song&&playSong(f)).catch(()=>{});
 const mus=el('button',{type:'button',textContent:'🎵',ariaLabel:'Lagu latar'});
 mus.style.marginRight='6px';
-mus.onclick=()=>open('',el('h3',{textContent:'Lagu latar'}),
+mus.onclick=()=>modal('',el('h3',{textContent:'Lagu latar'}),
  btn('Nyalakan / matikan lagu',()=>{music=!music;level()}),
  el('p'),el('label',{},'Putar lagu dari HP (cukup pilih sekali)',el('input',{type:'file',accept:'audio/*',onchange:pickSong})),
  el('div',{className:'act'},btn('Selesai',close)));
@@ -426,8 +426,8 @@ function choose(){
   .setCallback(d=>{if(d.action===google.picker.Action.PICKED)use(d.docs[0].id)}).build().setVisible(true));
 }
 function menu(){
- if(!live())return open('',el('h3',{textContent:'Google Drive'}),el('p',{textContent:'Login dulu untuk menyimpan ke Google Sheets.'}),el('div',{className:'act'},btn('Batal',close),btn('Login dengan Google',login)));
- open('',el('h3',{textContent:'Google Drive'}),
+ if(!live())return modal('',el('h3',{textContent:'Google Drive'}),el('p',{textContent:'Login dulu untuk menyimpan ke Google Sheets.'}),el('div',{className:'act'},btn('Batal',close),btn('Login dengan Google',login)));
+ modal('',el('h3',{textContent:'Google Drive'}),
   el('p',{textContent:sheet?'Spreadsheet sudah terhubung.':'Pilih salah satu:'}),
   ...(sheet?[el('a',{href:'https://docs.google.com/spreadsheets/d/'+sheet,target:'_blank',rel:'noopener',textContent:'Buka di Google Sheets'}),el('p'),btn('Sync sekarang',()=>{close();sync()})]:[btn('Buat spreadsheet baru',create)]),
   el('p'),btn('Pilih spreadsheet dari Drive',choose),el('div',{className:'act'},btn('Tutup',close)));
