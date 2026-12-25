@@ -366,5 +366,81 @@ mus.onclick=()=>open('',el('h3',{textContent:'Lagu latar'}),
  el('div',{className:'act'},btn('Selesai',close)));
 $('#set').before(mus);
 </script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://apis.google.com/js/api.js" async></script>
+<script>
+const G={cid:'676775659929-6k7va0m2v0sa96vek74sgjdgi126tcr2.apps.googleusercontent.com',key:'AIzaSyCs6Ak26sAF9mWpeMD7SghLR4ULxWLlI6k',app:'676775659929'};
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let token='',expires=0,client,busy=false,sheet=read('g-sheet',''),queue=read('g-queue',[]),base=read('g-base',{});
+const say=t=>$('#msg').textContent=t;
+const live=()=>token&&Date.now()<expires;
+const row=r=>['set',String(r.id),r.type,r.plan?'1':'0',r.name,r.price,r.user,r.date];
+const keep=()=>{write('g-queue',queue);write('g-base',base);write('g-sheet',sheet)};
+function track(){
+ const now={};
+ for(const r of data){now[r.id]=JSON.stringify(row(r));if(base[r.id]!==now[r.id])queue.push(row(r))}
+ for(const id in base)if(!now[id])queue.push(['del',id]);
+ base=now;keep();
+}
+const localSave=save;
+save=()=>{localSave();track();sync()};
+async function api(path,method='GET',body){
+ const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+ if(!r.ok){if(r.status===401)token='';throw new Error(r.status)}
+ return r.json();
+}
+function replay(rows){
+ const m=new Map();
+ for(const [a,id,type,plan,name,price,user,date] of rows){
+  if(a==='del')m.delete(id);
+  else if(a==='set')m.set(id,{id:+id,type,plan:plan==='1',name,price:+price,user,date});
+ }
+ return [...m.values()];
+}
+async function sync(){
+ if(busy||!sheet||!live())return;
+ busy=true;
+ try{
+  const n=queue.length;
+  if(n){await api('/'+sheet+'/values/Log!A1:append?valueInputOption=RAW','POST',{values:queue.slice(0,n)});queue.splice(0,n);keep()}
+  const got=await api('/'+sheet+'/values/Log!A:H');
+  if($('#ov').hidden&&!queue.length){
+   data=replay(got.values||[]);base=Object.fromEntries(data.map(r=>[r.id,JSON.stringify(row(r))]));
+   localSave();keep();render();
+   await api('/'+sheet+'/values/Data:clear','POST',{});
+   await api('/'+sheet+'/values/Data!A1?valueInputOption=RAW','PUT',{values:[['Tanggal','Jenis','Rencana','Nama item','Harga','User'],...[...data].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,r.type==='in'?'Pemasukan':'Pengeluaran',r.plan?'Ya':'Tidak',r.name,r.price,r.user])]});
+  }
+  say('Tersinkron ke Google Sheets.');
+ }catch(e){say('Belum tersinkron ('+e.message+'). Data aman di HP, coba Sync lagi.')}
+ busy=false;
+}
+function use(id){sheet=id;base={};queue=[];track();close();sync()}
+async function create(){
+ try{const s=await api('','POST',{properties:{title:'Dana Kaya'},sheets:[{properties:{title:'Data'}},{properties:{title:'Log'}}]});use(s.spreadsheetId)}
+ catch(e){say('Gagal membuat spreadsheet ('+e.message+').');close()}
+}
+function choose(){
+ close();
+ gapi.load('picker',()=>new google.picker.PickerBuilder().addView(google.picker.ViewId.SPREADSHEETS).setOAuthToken(token).setDeveloperKey(G.key).setAppId(G.app)
+  .setCallback(d=>{if(d.action===google.picker.Action.PICKED)use(d.docs[0].id)}).build().setVisible(true));
+}
+function menu(){
+ if(!live())return open('',el('h3',{textContent:'Google Drive'}),el('p',{textContent:'Login dulu untuk menyimpan ke Google Sheets.'}),el('div',{className:'act'},btn('Batal',close),btn('Login dengan Google',login)));
+ open('',el('h3',{textContent:'Google Drive'}),
+  el('p',{textContent:sheet?'Spreadsheet sudah terhubung.':'Pilih salah satu:'}),
+  ...(sheet?[el('a',{href:'https://docs.google.com/spreadsheets/d/'+sheet,target:'_blank',rel:'noopener',textContent:'Buka di Google Sheets'}),el('p'),btn('Sync sekarang',()=>{close();sync()})]:[btn('Buat spreadsheet baru',create)]),
+  el('p'),btn('Pilih spreadsheet dari Drive',choose),el('div',{className:'act'},btn('Tutup',close)));
+}
+function login(){
+ if(!window.google?.accounts){say('Google belum termuat, coba lagi sebentar.');return close()}
+ client=client||google.accounts.oauth2.initTokenClient({client_id:G.cid,scope:'https://www.googleapis.com/auth/drive.file',
+  callback:r=>{if(r.error)return say('Login dibatalkan.');token=r.access_token;expires=Date.now()+(r.expires_in-60)*1000;sheet?(close(),sync()):menu()}});
+ close();client.requestAccessToken();
+}
+const gbtn=el('button',{type:'button',textContent:'☁',ariaLabel:'Google Drive',onclick:menu});
+gbtn.style.marginRight='6px';$('#set').before(gbtn);
+setInterval(()=>{if(!document.hidden)sync()},60000);
+</script>
 </body>
 </html>
