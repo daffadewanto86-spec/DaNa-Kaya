@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buku Mutasi</title>
+<meta name="claude:search" content="Dana Kaya adalah aplikasi catatan pemasukan dan pengeluaran bulanan. Pengguna menambah, melihat, mengubah, menghapus data, dan mengekspornya ke Excel. Tampilannya seperti mutasi bank.">
+<style>
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--tx:#17252e;--mut:#5d6d77;--line:#d3dde2;--in:#14783f;--out:#c4291c;--blue:#1757c2;--pink:#c2256f;--btn:#ffc928;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a20;--card:#18262e;--tx:#e8f0f3;--mut:#9aadb7;--line:#2b3d47;--in:#55d08a;--out:#ff7b6e;--blue:#78a9ff;--pink:#ff85bd}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a20;--card:#18262e;--tx:#e8f0f3;--mut:#9aadb7;--line:#2b3d47;--in:#55d08a;--out:#ff7b6e;--blue:#78a9ff;--pink:#ff85bd}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:14px}
+h1{font-size:22px;margin:0 0 10px}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:12px}
+nav button{flex:1;border:0;border-bottom:3px solid transparent;background:none;border-radius:0;font-weight:700}
+nav button[aria-selected=true]{border-bottom-color:currentColor}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:9px 10px;max-width:100%}
+input,#dlg select{width:100%;margin:3px 0 10px}
+nav button{padding:9px 2px;font-size:13px}
+.tl{border-left:3px solid var(--acc);margin-left:6px;padding-left:16px}
+.tl section{position:relative}
+.tl section::before{content:"";position:absolute;left:-24px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.tl h3{font-size:14px;margin:0 0 6px}
+.err{color:var(--out);margin:0}
+label{display:block}
+.blue,.blue input,.blue label,.blue .nm{color:var(--blue)}
+.pink,.pink input,.pink label,.pink .nm{color:var(--pink)}
+.in{color:var(--in)}.out{color:var(--out)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.sum{display:flex;justify-content:space-between;gap:8px}
+.add{width:100%;background:var(--btn);border:0;color:#1d1a05;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a97f00}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row small{display:block;color:var(--mut)}
+.row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row select{width:44px;padding:6px 2px}
+.empty{text-align:center;color:var(--mut);padding:26px 0}
+.tools{display:flex;gap:8px;margin-bottom:12px}
+.tools input{margin:0;flex:1;min-width:0}
+#ov{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:5}
+#ov[hidden],[hidden]{display:none!important}
+#dlg{width:100%;max-width:380px;max-height:100%;overflow:auto;margin:0}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#msg{color:var(--mut);min-height:1.4em}
+
+:root{--acc:#7c5cff}
+body{font-family:'Exo 2',system-ui,sans-serif;min-height:100vh}
+body::after{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 30%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 35%),radial-gradient(circle at 75% 70%,color-mix(in srgb,var(--acc) 22%,#00d5ff33),transparent 35%);animation:aur 14s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translate(8%,-6%) rotate(12deg)}}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{font-family:Orbitron,system-ui,sans-serif;letter-spacing:1px;margin:0;text-shadow:0 0 14px var(--acc)}
+.box{background:color-mix(in srgb,var(--card) 78%,transparent);backdrop-filter:blur(16px);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));border-radius:18px;box-shadow:0 0 22px color-mix(in srgb,var(--acc) 22%,transparent)}
+#dlg{background:var(--card);animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+button,input,select{border-color:color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:12px}
+button{transition:transform .15s,box-shadow .2s;cursor:pointer}
+button:active{transform:scale(.94)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav{border:0;gap:6px}
+nav button[aria-selected=true]{box-shadow:0 0 16px var(--acc);background:color-mix(in srgb,var(--acc) 20%,var(--card))}
+.add{background:linear-gradient(100deg,var(--acc),#0ea5e9,var(--acc));background-size:200%;color:#fff;text-shadow:0 1px 3px #0008;box-shadow:0 0 22px var(--acc);animation:flow 3s linear infinite}
+@keyframes flow{to{background-position:200% 0}}
+.row{animation:in .45s both}.row:nth-child(2){animation-delay:.06s}.row:nth-child(3){animation-delay:.12s}.row:nth-child(n+4){animation-delay:.18s}
+@keyframes in{from{opacity:0;transform:translateX(30px)}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sw button{min-width:42px;min-height:42px}
+.sw [aria-pressed=true]{outline:3px solid var(--tx)}
+#fx{position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.meme{grid-area:1/1;text-align:center;background:var(--card);border:3px solid var(--acc);border-radius:24px;padding:14px 20px;max-width:85%;font-weight:800;box-shadow:0 0 40px var(--acc);animation:meme 1.8s both}
+.meme span{display:block;font-size:64px;animation:shake .3s 6 alternate}
+.bit{grid-area:1/1;font-size:26px;animation:fly 1.4s ease-out both}
+@keyframes meme{0%{opacity:0;transform:scale(.2) rotate(-25deg)}15%{opacity:1;transform:scale(1.1) rotate(5deg)}25%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-60px)}}
+@keyframes shake{from{transform:rotate(-14deg)}to{transform:rotate(14deg) scale(1.15)}}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+#rain{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#rain i{position:absolute;top:-60px;font-style:normal;opacity:.55;animation:rain linear infinite}
+@keyframes rain{to{transform:translateY(calc(100vh + 120px)) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#rain{display:none}*,body::after{animation-iteration-count:1!important;animation-duration:.01s!important}.meme{animation:none}.bit{display:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;700;800&family=Orbitron:wght@800&display=swap">
+</head>
+<body>
+<main>
+<header><h1>Dana Kaya</h1><button id="set">🎨 Tema</button></header>
+<nav id="nav"></nav>
+<div id="view"></div>
+<p id="msg" role="status"></p>
+</main>
+<div id="fx" aria-live="polite"></div>
+<div id="ov" hidden><div id="dlg" class="box" role="dialog" aria-modal="true"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const tgl=d=>d.split('-').reverse().join('/');
+let data=[],tab='utama',month=today().slice(0,7);
+try{data=JSON.parse(localStorage.getItem('mutasi'))||[]}catch(e){}
+function save(){try{localStorage.setItem('mutasi',JSON.stringify(data))}catch(e){$('#msg').textContent='Data tidak bisa disimpan di browser ini. Export ke Excel sebelum menutup.'}}
+let dl=null;
+if(window.claude?.use)claude.use('downloads').then(d=>dl=d);
+const USERS=['Daffa🌙','Naya☀'];
+const rows=(t,plan=false)=>data.filter(r=>r.date.startsWith(month)&&!!r.plan===plan&&(!t||r.type===t)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+function list(items){
+ const box=el('div',{className:'box'});
+ if(!items.length)box.append(el('div',{className:'empty',textContent:'no available data'}));
+ for(const r of items){
+  const s=el('select',{ariaLabel:'Opsi '+r.name},...[['','⋮'],['d','Display'],['e','Edit'],['x','Delete']].map(([v,t])=>el('option',{value:v,textContent:t})));
+  s.onchange=()=>{const v=s.value;s.value='';v==='d'?show(r):v==='e'?form(r.type,r):v==='x'&&del(r)};
+  box.append(el('div',{className:'row'},
+   el('div',{},el('span',{className:'nm',textContent:r.name}),el('small',{textContent:r.plan?(r.type==='in'?'Rencana pemasukan':'Rencana pengeluaran'):tgl(r.date)})),
+   el('b',{className:r.type,textContent:(r.type==='in'?'+':'−')+rp(r.price)}),s));
+ }
+ return box;
+}
+function render(){
+ $('#nav').replaceChildren(...[['utama','Utama',''],['in','Pemasukan','blue'],['out','Pengeluaran','pink'],['plan','Perencanaan','']].map(([k,t,c])=>el('button',{textContent:t,className:c,ariaSelected:String(tab===k),onclick:()=>{tab=k;render()}})));
+ const m=el('input',{type:'month',value:month,ariaLabel:'Bulan',onchange:e=>{month=e.target.value||month;render()}});
+ const v=$('#view');v.className=tab==='in'?'blue':tab==='out'?'pink':'';
+ if(tab==='utama'){
+  const tot=t=>rows(t).reduce((a,r)=>a+r.price,0);
+  const line=(t,n,c)=>el('div',{className:'sum '+c},el('span',{textContent:t}),el('b',{textContent:rp(n)}));
+  v.replaceChildren(el('div',{className:'tools'},m,el('button',{textContent:'Export ke Excel',onclick:excel})),
+   el('div',{className:'box'},line('Pemasukan',tot('in'),'in'),line('Pengeluaran',tot('out'),'out'),line('Saldo bulan ini',tot('in')-tot('out'),'')),
+   list(rows()));
+ }else if(tab==='plan'){
+  const all=data.filter(r=>r.plan).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+  const tot=t=>rp(all.filter(r=>r.type===t).reduce((a,r)=>a+r.price,0));
+  const line=el('div',{className:'tl'},...[...new Set(all.map(r=>r.date))].map(d=>el('section',{},
+   el('h3',{textContent:new Date(d+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}),
+   list(all.filter(r=>r.date===d)))));
+  v.replaceChildren(el('div',{className:'box'},el('div',{className:'in',textContent:'Rencana pemasukan: '+tot('in')}),el('div',{className:'out',textContent:'Rencana pengeluaran: '+tot('out')})),
+   el('button',{className:'add',textContent:'+ Add rencana',onclick:()=>form('out',null,true)}),
+   el('p'),all.length?line:list([]));
+ }else v.replaceChildren(el('div',{className:'tools'},m),
+   el('button',{className:'add',textContent:'+ Add '+(tab==='in'?'pemasukan':'pengeluaran'),onclick:()=>form(tab)}),
+   el('p'),list(rows(tab)));
+}
+const close=()=>$('#ov').hidden=true;
+function open(cls,...c){$('#dlg').className='box '+cls;$('#dlg').replaceChildren(...c);$('#ov').hidden=false}
+const btn=(t,f,c='')=>el('button',{type:'button',textContent:t,onclick:f,className:c});
+function show(r){
+ meme('show');
+ open(r.type==='in'?'blue':'pink',el('h3',{textContent:'Detail '+(r.plan?'rencana ':'')+(r.type==='in'?'pemasukan':'pengeluaran')}),
+  ...[['Item',r.name],['Harga',rp(r.price)],['Diinput oleh',r.user],['Tanggal',tgl(r.date)]].map(([k,v])=>el('p',{textContent:k+': '+v})),
+  el('div',{className:'act'},btn('Tutup',close)));
+}
+function form(type,r,plan=!!r?.plan){
+ const f=(t,o)=>{const i=el('input',{required:true,...o});return[el('label',{},t,i),i]};
+ const [a,name]=f('Nama item',{value:r?.name||'',maxLength:60});
+ const [b,price]=f('Harga (Rp)',{type:'number',min:1,step:1,inputMode:'numeric',value:r?.price||''});
+ const pick=(t,opts,val)=>{const s=el('select',{required:true},...opts.map(([v,x])=>el('option',{value:v,textContent:x})));s.value=val;return[el('label',{},t,s),s]};
+ const [c,user]=pick('Nama user inputter',[['','Pilih nama'],...USERS.map(u=>[u,u])],USERS.includes(r?.user)?r.user:'');
+ const [d,date]=f('Tanggal',{type:'date',value:r?.date||today(),...(plan?{min:today()}:{max:today()})});
+ const [j,kind]=pick('Jenis rencana',[['in','Pemasukan'],['out','Pengeluaran']],type);
+ const err=el('p',{className:'err',role:'alert'});
+ const fm=el('form',{},el('h3',{textContent:(r?'Edit ':'Add ')+(plan?'rencana':type==='in'?'pemasukan':'pengeluaran')}),...(plan?[j]:[]),a,b,c,d,err,
+  el('div',{className:'act'},btn('Batal',close),el('button',{textContent:'Simpan'})));
+ fm.onsubmit=e=>{e.preventDefault();
+  if(plan?date.value<today():date.value>today()){err.textContent=plan?'Tanggal rencana tidak boleh backdate. Pilih hari ini atau sesudahnya.':'Tanggal tidak boleh di masa mendatang. Pilih hari ini atau sebelumnya.';return}
+  const n={id:r?.id||Date.now(),type:plan?kind.value:type,plan,name:name.value.trim(),price:+price.value,user:user.value,date:date.value};
+  if(!n.name||!n.user)return;
+  r?data[data.indexOf(r)]=n:data.push(n);
+  meme(r?'edit':plan?'plan':n.type);
+  if(!plan)month=n.date.slice(0,7);save();close();render()};
+ open(plan?'':type==='in'?'blue':'pink',fm);
+}
+function del(r){
+ open('',el('h3',{textContent:'Hapus data ini?'}),el('p',{textContent:r.name+' ('+rp(r.price)+', '+tgl(r.date)+') akan dihapus permanen.'}),
+  el('div',{className:'act'},btn('Batal',close),btn('Delete',()=>{data.splice(data.indexOf(r),1);save();meme('del');close();render()},'out')));
+}
+function planSheet(set){
+ const out=[],saldo=[];
+ for(const y of [...new Set(set.map(r=>r.date.slice(0,4)))]){
+  const list=set.filter(r=>r.date.startsWith(y)),sum=t=>list.filter(r=>r.type===t).reduce((a,r)=>a+r.price,0);
+  out.push(['Tahun '+y],['Tanggal','Jenis','Nama item','Pemasukan','Pengeluaran','User inputter'],
+   ...list.map(r=>[tgl(r.date),r.type==='in'?'Pemasukan':'Pengeluaran',r.name,r.type==='in'?r.price:0,r.type==='out'?r.price:0,r.user]),
+   ['','','Sub total '+y,sum('in'),sum('out')],['','','Saldo akhir '+y,sum('in')-sum('out')],[]);
+  saldo.push([out.length-2,sum('in')-sum('out')]);
+ }
+ const ws=XLSX.utils.aoa_to_sheet(out);
+ for(const [row,n] of saldo)paint(ws,row,n);
+ return ws;
+}
+function paint(ws,row,n){
+  for(const [col,rgb] of [[3,'1757C2'],[4,'C2256F']])
+   ws[XLSX.utils.encode_cell({r:row-1,c:col})].s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{patternType:'solid',fgColor:{rgb}}};
+  const c=ws[XLSX.utils.encode_cell({r:row,c:3})];
+  c.z='#,##0;#,##0;0';
+  if(n)c.s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{patternType:'solid',fgColor:{rgb:n>0?'15803D':'C62828'}}};
+}
+async function excel(){
+ const msg=$('#msg'),items=rows().reverse(),plans=data.filter(r=>r.plan).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+ if(!items.length&&!plans.length){msg.textContent='Belum ada data untuk diexport.';return}
+ try{
+  const wb=XLSX.utils.book_new(),file='mutasi-'+month+'.xlsx';
+  for(const [title,set] of [['Mutasi',items],['Perencanaan',plans]]){
+   const ws=title==='Perencanaan'?planSheet(set):XLSX.utils.json_to_sheet(set.map(r=>({Tanggal:tgl(r.date),Jenis:r.type==='in'?'Pemasukan':'Pengeluaran','Nama item':r.name,Pemasukan:r.type==='in'?r.price:0,Pengeluaran:r.type==='out'?r.price:0,'User inputter':r.user})),{header:['Tanggal','Jenis','Nama item','Pemasukan','Pengeluaran','User inputter']});
+   ws['!cols']=[12,14,30,15,15,18].map(wch=>({wch}));
+   if(title==='Mutasi'&&set.length){
+    const sum=t=>set.filter(r=>r.type===t).reduce((a,r)=>a+r.price,0),n=sum('in')-sum('out');
+    XLSX.utils.sheet_add_aoa(ws,[['','','Sub total '+month,sum('in'),sum('out')],['','','Saldo akhir '+month,n]],{origin:-1});
+    paint(ws,set.length+2,n);
+   }
+   XLSX.utils.book_append_sheet(wb,ws,title);
+  }
+  if(dl)await dl.save({filename:file,data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});
+  else XLSX.writeFile(wb,file);
+  msg.textContent='File '+file+' siap.';exportDone(file);
+ }catch(e){msg.textContent='Export belum berhasil. Coba tekan Export lagi.'}
+}
+render();
+
+const MEMES={in:['🤑','W! Cuan masuk, no cap','✨💸'],out:['😮‍💨','Tercatat. Dompet: "aku gapapa kok"','💸🥲'],plan:['🫡','Rencana dikunci. Manifesting!','🔮✨'],show:['👀','Spill the tea, bestie','🍵✨'],edit:['💅','Glow up sukses. Slay!','✨💖'],del:['💀','Data auto ghosting. Bye!','👻🫥']};
+let timer;
+function meme(k){
+ const pool=[MEMES[k],...(MORE[k]||[])].filter(x=>x&&x[1]!==lastMeme),[e,t,b]=pool[Math.random()*pool.length|0];lastMeme=t;
+ const bits=[...new Intl.Segmenter().segment(b)].map(x=>x.segment);
+ const all=[el('div',{className:'meme'},el('span',{textContent:e}),t)];
+ for(let i=0;i<18;i++){const p=el('i',{className:'bit',textContent:bits[i%bits.length],ariaHidden:'true'}),a=i/18*6.28;
+  p.style.setProperty('--x',Math.cos(a)*(120+Math.random()*90)+'px');p.style.setProperty('--y',Math.sin(a)*(180+Math.random()*180)+'px');all.push(p)}
+ $('#fx').replaceChildren(...all);
+ clearTimeout(timer);timer=setTimeout(()=>$('#fx').replaceChildren(),1900);
+}
+const root=document.documentElement,host=root.getAttribute('data-theme');
+let ui={mode:'auto',acc:'#7c5cff'};
+try{Object.assign(ui,JSON.parse(localStorage.getItem('mutasi-ui')))}catch(e){}
+function theme(){
+ const m=ui.mode==='auto'?host:ui.mode;
+ m?root.setAttribute('data-theme',m):root.removeAttribute('data-theme');
+ root.style.setProperty('--acc',ui.acc);
+ try{localStorage.setItem('mutasi-ui',JSON.stringify(ui))}catch(e){}
+}
+function settings(){
+ const set=(k,v)=>{ui[k]=v;theme();settings()};
+ const opt=(k,v,t,label)=>{const b=btn(t,()=>set(k,v));b.ariaPressed=String(ui[k]===v);if(label)b.ariaLabel=label;return b};
+ const sw=[['#7c5cff','Ungu'],['#0891b2','Cyan'],['#e11d74','Pink'],['#ea580c','Oranye'],['#059669','Hijau']].map(([c,n])=>{const b=opt('acc',c,'',n);b.style.background=c;return b});
+ const own=el('input',{type:'color',value:ui.acc,onchange:e=>set('acc',e.target.value)});own.style.height='48px';
+ open('',el('h3',{textContent:'Tampilan'}),
+  el('div',{className:'sw'},opt('mode','light','☀ Terang'),opt('mode','dark','🌙 Gelap'),opt('mode','auto','Default')),
+  el('div',{textContent:'Warna tema'}),el('div',{className:'sw'},...sw),
+  el('label',{},'Warna bebas pilih sendiri',own),el('div',{className:'act'},btn('Selesai',close)));
+}
+$('#set').onclick=settings;
+theme();
+const rain=el('div',{id:'rain',ariaHidden:'true'});
+for(let i=0;i<22;i++){const x=el('i',{textContent:['💵','💰','🪙','💸','🤑'][i%5]});
+ Object.assign(x.style,{left:(i*41%100)+'%',fontSize:(20+i*7%22)+'px',animationDuration:(5+i*3%7)+'s',animationDelay:-(i*1.7%11)+'s'});rain.append(x)}
+document.body.append(rain);
+let ac,mute=false;
+try{mute=localStorage.getItem('mutasi-mute')==='1'}catch(e){}
+function tone(f,at=0,dur=.08,type='square',vol=.06){
+ if(mute)return;
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}
+}
+const coin=at=>{tone(988,at,.08);tone(1319,at+.07,.35)};
+const drop=list=>list.forEach((f,i)=>tone(f,i*.09,.18,'triangle',.14));
+const SFX={
+ in:()=>{coin(0);coin(.18);coin(.36)},
+ out:()=>drop([1319,988,784,523]),
+ plan:()=>{coin(0);tone(1568,.25,.4,'sine',.12)},
+ show:()=>{tone(2093,0,.05);tone(2637,.06,.25,'triangle',.1)},
+ edit:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,i*.06,.12));coin(.28)},
+ del:()=>drop([880,659,440,330,220])
+};
+const baseMeme=meme;
+meme=k=>{baseMeme(k);SFX[k]()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='snd')tone(b.classList.contains('add')?1047:660,0,.07,'sine',.12)},true);
+document.addEventListener('input',e=>{if(e.target.tagName==='INPUT')tone(1500,0,.03,'sine',.05)});
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')tone(880,0,.08,'triangle',.1)});
+const snd=el('button',{id:'snd',type:'button'});
+const label=()=>{snd.textContent=mute?'🔇':'🔊';snd.ariaLabel=mute?'Nyalakan suara':'Matikan suara'};
+snd.onclick=()=>{mute=!mute;try{localStorage.setItem('mutasi-mute',mute?'1':'0')}catch(e){}label();coin(0)};
+label();$('#set').before(snd);
+headerGap();
+function headerGap(){$('h1').style.marginRight='auto';snd.style.marginRight='6px'}
+
+var lastMeme;
+var MORE={
+ in:[['🤑','Sigma grindset: saldo naik','💰📈'],['🕺','Gajian era, let him cook','💵🔥'],['😎','Rich aunty energy unlocked','💎✨']],
+ out:[['🫠','POV: saldo meleleh','💸🫠'],['🤡','Katanya mau hemat, bestie?','🛒💸'],['😭','Bye duit, it was real','🪙👋']],
+ plan:[['🧐','Financial planner core','📊✨'],['🤞','Semoga bukan wacana','🗓🍀']],
+ show:[['🕵','Kita cek TKP-nya','🔍💵'],['🤨','Hmm, sus nih transaksi','❓💰']],
+ edit:[['🪄','Revisi dikit, no drama','✨🪙'],['😌','Main character fix typo','🌟✏']],
+ del:[['🚮','Yeet! Data dibuang','💨🗑'],['🫡','Rest in peace, data','🕊🪦']]
+};
+MORE.export=[['📊','Export done! Spreadsheet slay','📊💵'],['🏆','File mendarat, W banget','🎉💰']];
+MEMES.export=['🤓','Export done, anak akuntansi bangga','📗✨'];
+SFX.export=()=>{coin(0);coin(.2);tone(1568,.45,.5,'triangle',.12)};
+function glide(a,b,at,dur,type='sine'){
+ if(mute)return;
+ try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+dur);
+  g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}
+}
+const FUNNY=[
+ ()=>{glide(150,600,.5,.18);glide(600,200,.68,.25)},
+ ()=>glide(300,1800,.5,.5),
+ ()=>glide(1600,200,.5,.6),
+ ()=>{glide(420,260,.5,.14,'sawtooth');glide(420,240,.7,.18,'sawtooth')},
+ ()=>{[0,1,2,3,4].forEach(i=>glide(500+i%2*300,900,.5+i*.09,.07,'square'))},
+ ()=>glide(110,55,.5,.7,'sawtooth')
+];
+const withSfx=meme;
+meme=k=>{withSfx(k);FUNNY[Math.random()*FUNNY.length|0]()};
+function exportDone(file){
+ meme('export');
+ open('',el('h3',{textContent:'Export done! 🎉'}),el('p',{textContent:file+' — mau buka aplikasi Excel?'}),
+  el('div',{className:'act'},btn('Nanti aja',close),el('a',{href:'ms-excel:',target:'_blank',rel:'noopener',textContent:'Buka Excel',onclick:()=>{close();$('#msg').textContent='Kalau Excel tidak terbuka, buka '+file+' dari folder Download.'}})));
+}
+const N=[392,0,494,587,659,0,587,494,440,0,523,659,587,494,440,0,392,494,587,784,659,0,587,0,523,440,494,392,440,0,392,0],BASS=[196,165,220,147,196,165,131,147];
+let step=0,music=true,song,vol;
+setInterval(()=>{
+ if(!music||song||mute||document.hidden||!ac||ac.state!=='running')return;
+ const i=step++%N.length;
+ if(N[i])tone(N[i],0,.3,'triangle',.026);
+ if(i%4===0)tone(BASS[i/4],0,.9,'sine',.037);
+},270);
+document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+const level=()=>{if(vol)vol.gain.value=mute||!music?0:.26};
+snd.addEventListener('click',level);
+const store=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('danakaya',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onerror=no;
+ q.onsuccess=()=>{const t=q.result.transaction('s',mode),r=fn(t.objectStore('s'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=no}});
+async function playSong(file){
+ ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+ const buf=await ac.decodeAudioData(await file.arrayBuffer());
+ song?.stop();song=ac.createBufferSource();vol=ac.createGain();song.buffer=buf;song.loop=true;song.connect(vol).connect(ac.destination);music=true;level();song.start();
+}
+async function pickSong(e){
+ const file=e.target.files[0];if(!file)return;
+ try{await playSong(file);close()}
+ catch(err){$('#msg').textContent='File lagu tidak bisa diputar. Coba MP3 lain.';close();return}
+ try{await store('readwrite',s=>s.put(file,'song'))}catch(err){$('#msg').textContent='Lagu diputar, tapi tidak bisa diingat di browser ini.'}
+}
+store('readonly',s=>s.get('song')).then(f=>f&&!song&&playSong(f)).catch(()=>{});
+const mus=el('button',{type:'button',textContent:'🎵',ariaLabel:'Lagu latar'});
+mus.style.marginRight='6px';
+mus.onclick=()=>open('',el('h3',{textContent:'Lagu latar'}),
+ btn('Nyalakan / matikan lagu',()=>{music=!music;level()}),
+ el('p'),el('label',{},'Putar lagu dari HP (cukup pilih sekali)',el('input',{type:'file',accept:'audio/*',onchange:pickSong})),
+ el('div',{className:'act'},btn('Selesai',close)));
+$('#set').before(mus);
+</script>
+</body>
+</html>
